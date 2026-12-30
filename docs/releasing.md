@@ -4,7 +4,7 @@ Versions follow Warracker's style: plain [semantic versions](https://semver.org)
 
 1. Set `version` in `Cargo.toml` and run `cargo build` so `Cargo.lock` follows.
 2. Add `## x.y.z - YYYY-MM-DD` to `CHANGELOG.md`; update the version in `.env.example`.
-3. Commit and push to `main`. Forgejo checks and builds, but publishes nothing. GitHub does not run on pushes or pull requests (start it by hand from the Actions tab if needed).
+3. Commit and push to `main`. CI does not run on pushes or pull requests, so run `cargo test` locally (or start the workflow by hand from the Actions tab).
 4. Tag that commit and push the tag:
 
 ```bash
