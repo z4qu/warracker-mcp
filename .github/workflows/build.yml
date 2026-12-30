@@ -1,9 +1,9 @@
 name: build
+# Only for releases and by hand, to spend as few Actions minutes as possible.
+# Forgejo (or `cargo test` locally) checks every push.
 on:
   push:
-    branches: [main]
     tags: ["[0-9]+.[0-9]+.[0-9]+"]
-  pull_request:
   workflow_dispatch:
 
 permissions:
