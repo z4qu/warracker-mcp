@@ -44,8 +44,10 @@ jobs:
       - name: Build
         env:
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          REPO_URL: ${{ github.event.repository.html_url }}
         run: |
-          registry="${GITHUB_SERVER_URL#*://}"
+          # The public address from the event: GITHUB_SERVER_URL may be an internal http one.
+          registry="${REPO_URL#*://}"; registry="${registry%%/*}"
           image="$registry/$GITHUB_REPOSITORY"
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           docker build --pull -t "$image:$version" -t "$image:latest" .

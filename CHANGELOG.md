@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 - 2026-12-30
+
+- Forgejo CI pushes to the public registry address, also when the runner reaches the server over internal HTTP.
+
 ## 0.1.0 - 2026-12-30
 
 First release.
