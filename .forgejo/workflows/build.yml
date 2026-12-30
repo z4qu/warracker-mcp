@@ -1,0 +1,61 @@
+# Forgejo Actions, without JavaScript actions. Needs the secret REGISTRY_TOKEN (write:package).
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: docker
+    container:
+      image: rust:1-bookworm
+    steps:
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q .
+          git -c http.extraheader="Authorization: token $TOKEN" fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Check
+        run: |
+          rustup component add rustfmt clippy
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+
+  image:
+    needs: test
+    runs-on: docker
+    container:
+      image: docker:27-cli
+    steps:
+      - name: Checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          apk add -q --no-cache git
+          git init -q .
+          git -c http.extraheader="Authorization: token $TOKEN" fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Build
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          registry="${GITHUB_SERVER_URL#*://}"
+          image="$registry/$GITHUB_REPOSITORY"
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          docker build --pull -t "$image:$version" -t "$image:latest" .
+          case "$GITHUB_REF" in
+            refs/tags/*) ;;
+            *) echo "Not a release tag: built, not pushed"; exit 0 ;;
+          esac
+          [ "$GITHUB_REF" = "refs/tags/$version" ] || { echo "Tag does not match Cargo.toml ($version)"; exit 1; }
+          echo "$REGISTRY_TOKEN" | docker login "$registry" -u "${GITHUB_REPOSITORY%%/*}" --password-stdin
+          docker push "$image:$version"
+          docker push "$image:latest"
+          docker logout "$registry"
+          echo "Pushed $image:$version and latest"

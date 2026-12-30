@@ -1,0 +1,19 @@
+services:
+  warracker-mcp:
+    image: ${WARRACKER_MCP_IMAGE:?set the image}
+    container_name: warracker-mcp
+    restart: unless-stopped
+    ports:
+      - "${BIND_IP:-127.0.0.1}:3301:3000"
+    environment:
+      WARRACKER_URL: ${WARRACKER_URL:?}
+      WARRACKER_USERNAME: ${WARRACKER_USERNAME:?}
+      WARRACKER_PASSWORD: ${WARRACKER_PASSWORD:?}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:?}
+    volumes:
+      - files:/files
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  files:
